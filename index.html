@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090014">
+<title>Kau Goreskan Luka Hati — Disco Cam</title>
+<style>
+:root{color-scheme:dark;--pink:#ff42c8;--cyan:#35eaff;--violet:#9b5cff;--bg:#090014}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 10%,#321052 0,transparent 35%),radial-gradient(circle at 90% 80%,#10264e 0,transparent 35%),var(--bg);color:#fff;font-family:Inter,system-ui,Segoe UI,sans-serif;overflow-x:hidden}
+body:before,body:after{content:"";position:fixed;inset:-30%;pointer-events:none;z-index:0;opacity:.38;filter:blur(50px);animation:aurora 9s ease-in-out infinite alternate}
+body:before{background:conic-gradient(from 30deg,transparent,#ff26c9,transparent,#00eaff,transparent)}
+body:after{background:conic-gradient(from 190deg,transparent,#7b35ff,transparent,#ffb52e,transparent);animation-delay:-4s}
+@keyframes aurora{to{transform:rotate(35deg) scale(1.15)}}
+main{position:relative;z-index:1;width:min(100% - 28px,1000px);margin:auto;padding:34px 0 60px}
+header{text-align:center;margin-bottom:25px}
+.kicker{color:#ff9be8;text-transform:uppercase;letter-spacing:4px;font-size:11px;font-weight:800}
+h1{font-size:clamp(34px,7vw,68px);line-height:1.02;margin:10px 0;background:linear-gradient(90deg,#fff,#ff7bdc,#7beeff,#fff);background-size:220%;color:transparent;background-clip:text;animation:shine 5s linear infinite}
+@keyframes shine{to{background-position:220% center}}
+.subtitle{color:#cbbbd9;margin:0 auto;max-width:600px;font-size:14px}
+.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,.8fr);gap:18px;align-items:start}
+.panel{background:#130c20d9;border:1px solid #ffffff20;border-radius:22px;padding:16px;box-shadow:0 18px 60px #0008;backdrop-filter:blur(18px)}
+.stage{position:relative;overflow:hidden;aspect-ratio:4/3;background:radial-gradient(circle,#24143a,#05030a 70%);border-radius:16px;display:grid;place-items:center}
+#preview{width:100%;height:100%;object-fit:contain;display:block;position:relative;z-index:1}
+#placeholder{position:absolute;text-align:center;padding:20px;color:#c9b9d7;z-index:2}
+#placeholder .emoji{font-size:48px;display:block;margin-bottom:10px}
+#disco{position:absolute;inset:-40%;z-index:3;pointer-events:none;opacity:0;mix-blend-mode:screen;background:conic-gradient(from 0deg at 50% 50%,transparent 0 8%,#ff36c933 10%,transparent 18% 28%,#26eaff44 31%,transparent 40% 55%,#9c50ff44 60%,transparent 70%);animation:spin 5s linear infinite}
+#disco.on{opacity:.9}
+@keyframes spin{to{transform:rotate(360deg)}}
+.scan{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:.25;background:repeating-linear-gradient(0deg,transparent 0 5px,#fff 6px,transparent 7px)}
+.stage:after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 55px #0008}
+.status{display:flex;justify-content:space-between;gap:10px;align-items:center;color:#bfaed0;font-size:12px;margin:12px 2px 0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#888;margin-right:6px}
+.dot.live{background:#4dffad;box-shadow:0 0 12px #4dffad}
+.dot.rec{background:#ff365f;box-shadow:0 0 12px #ff365f}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
+button,.file-label{border:1px solid #ffffff22;border-radius:12px;padding:12px 13px;color:white;background:#ffffff0d;font-weight:750;font-size:13px;cursor:pointer;text-align:center;transition:.2s;display:flex;align-items:center;justify-content:center;gap:8px;min-height:45px}
+button:hover,.file-label:hover{transform:translateY(-2px);background:#ffffff18;border-color:#ff72df88}
+button.primary{background:linear-gradient(110deg,#a82fff,#f02eaa);border:0}
+button.record{background:#4a1027;border-color:#ff4776}
+button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+input[type=file]{display:none}
+.side h2{font-size:15px;margin:2px 0 12px}
+.side .group{padding:13px 0;border-top:1px solid #ffffff18}
+.side .group:first-of-type{border-top:0}
+.hint{font-size:11px;color:#b9a9c9;line-height:1.5;margin:8px 0 0}
+select{width:100%;background:#21142f;color:#fff;border:1px solid #ffffff2b;border-radius:10px;padding:11px}
+audio{width:100%;height:38px;margin-top:9px}
+#fileName{font-size:11px;color:#cbbbd9;overflow-wrap:anywhere}
+#recordingTime{font-variant-numeric:tabular-nums;color:#ff8db7;font-weight:800}
+footer{text-align:center;color:#8e7e9f;font-size:11px;margin-top:22px}
+.toast{position:fixed;z-index:10;bottom:18px;left:50%;transform:translateX(-50%);background:#251536;border:1px solid #ffffff30;border-radius:99px;padding:10px 16px;font-size:12px;box-shadow:0 8px 30px #0008;display:none;max-width:90%;text-align:center}
+@media(max-width:740px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.side h2{grid-column:1/-1}.side .group{min-width:0}}
+@media(max-width:440px){main{width:min(100% - 18px,1000px);padding-top:24px}.panel{padding:11px;border-radius:17px}.controls{gap:7px}button,.file-label{font-size:12px;padding:10px 7px}.side{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="kicker">✨ camera effect experience ✨</div>
+ <h1>Kau Goreskan<br>Luka Hati</h1>
+ <p class="subtitle">Nyalakan kamera, unggah media, aktifkan lampu disko, lalu buat video versimu sendiri.</p>
+</header>
+<div class="layout">
+ <section class="panel">
+  <div class="stage">
+   <video id="preview" autoplay muted playsinline></video>
+   <div id="placeholder"><span class="emoji">📸</span><strong>Mulai dari kamera atau galeri</strong><br><small>Hasil media akan tampil di sini</small></div>
+   <div id="disco"></div><div class="scan"></div>
+  </div>
+  <div class="status"><span><i class="dot" id="cameraDot"></i><span id="cameraStatus">Kamera belum aktif</span></span><span id="recordingTime">00:00</span></div>
+  <div class="controls">
+   <button class="primary" id="startCamera">📷 Aktifkan kamera</button>
+   <button id="switchCamera" disabled>🔄 Ganti kamera</button>
+   <label class="file-label" for="mediaInput">🖼️ Upload foto/video</label>
+   <input id="mediaInput" type="file" accept="image/*,video/*">
+   <button id="discoButton">💿 Nyalakan disko</button>
+   <button class="record" id="recordButton" disabled>🔴 Mulai rekam</button>
+   <button id="stopCamera" disabled>⏹ Matikan kamera</button>
+   <button id="downloadMedia" disabled>⬇️ Simpan hasil rekaman</button>
+  </div>
+  <p class="hint">Tips: gunakan kamera di tempat terang. Efek disko tampil sebagai lapisan visual pada pratinjau; rekaman menyimpan video kamera dan audio mikrofon jika diizinkan browser.</p>
+ </section>
+ <aside class="panel side">
+  <h2>🎛️ Studio mini</h2>
+  <div class="group">
+   <strong style="font-size:12px">Mode kamera</strong>
+   <p class="hint">Pilih kamera depan atau belakang setelah kamera aktif.</p>
+   <select id="cameraMode"><option value="user">Kamera depan</option><option value="environment">Kamera belakang</option></select>
+  </div>
+  <div class="group">
+   <strong style="font-size:12px">🎵 Musik latar</strong>
+   <p class="hint">Pilih file audio dari perangkatmu. Audio lagu tidak disertakan otomatis.</p>
+   <label class="file-label" for="audioInput">🎶 Pilih file musik</label>
+   <input id="audioInput" type="file" accept="audio/*">
+   <div id="fileName">Belum ada musik dipilih</div>
+   <audio id="audioPlayer" controls loop></audio>
+  </div>
+  <div class="group">
+   <strong style="font-size:12px">🌈 Intensitas lampu</strong>
+   <select id="discoMode"><option value="soft">Lembut</option><option value="normal" selected>Meriah</option><option value="strong">Pesta maksimal</option></select>
+   <p class="hint">Efek warna bergerak hanya untuk tampilan layar, tidak membakar efek ke file rekaman.</p>
+  </div>
+  <div class="group">
+   <strong style="font-size:12px">📱 Cara menggunakan</strong>
+   <ol class="hint" style="padding-left:18px">
+    <li>Tekan Aktifkan kamera dan izinkan akses.</li>
+    <li>Nyalakan efek disko dan pilih musik.</li>
+    <li>Tekan Mulai rekam, lalu tekan lagi untuk berhenti.</li>
+    <li>Simpan hasil rekaman ke perangkat.</li>
+   </ol>
+  </div>
+ </aside>
+</div>
+<footer>Dibuat untuk hiburan pribadi · Berjalan langsung di browser · Tidak mengunggah media ke server</footer>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id);
+let stream=null,recorder=null,chunks=[],recordedUrl=null,timer=null,seconds=0,facing="user",currentObjectUrl=null;
+function toast(message){const el=$("toast");el.textContent=message;el.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display="none",3200)}
+function updateCameraUI(active){$("cameraDot").className=active?"dot live":"dot";$("cameraStatus").textContent=active?"Kamera aktif":"Kamera belum aktif";$("switchCamera").disabled=!active;$("stopCamera").disabled=!active;$("recordButton").disabled=!active}
+async function startCamera(){
+ if(!navigator.mediaDevices?.getUserMedia){toast("Browser tidak mendukung kamera. Buka melalui HTTPS dan browser terbaru.");return}
+ stopCamera(false);
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}},audio:true});$("preview").srcObject=stream;$("preview").muted=true;$("preview").controls=false;$("placeholder").style.display="none";await $("preview").play();updateCameraUI(true);toast("Kamera berhasil diaktifkan.")}
+ catch(err){stream=null;updateCameraUI(false);toast(err.name==="NotAllowedError"?"Izin kamera/mikrofon ditolak. Izinkan melalui pengaturan browser.":"Kamera tidak dapat diakses: "+err.message)}
+}
+function stopCamera(show=true){if(recorder&&recorder.state!=="inactive")recorder.stop();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("preview").srcObject=null;updateCameraUI(false);if(show)toast("Kamera dimatikan.")}
+$("startCamera").addEventListener("click",startCamera);
+$("stopCamera").addEventListener("click",()=>stopCamera());
+$("switchCamera").addEventListener("click",()=>{facing=facing==="user"?"environment":"user";$("cameraMode").value=facing;startCamera()});
+$("cameraMode").addEventListener("change",e=>{facing=e.target.value;if(stream)startCamera()});
+$("discoButton").addEventListener("click",()=>{const on=$("disco").classList.toggle("on");$("discoButton").textContent=on?"✨ Matikan disko":"💿 Nyalakan disko";$("disco").style.opacity=on?({soft:".35",normal:".75",strong:"1"}[$("discoMode").value]):"0"});
+$("discoMode").addEventListener("change",()=>{if($("disco").classList.contains("on"))$("disco").style.opacity=({soft:".35",normal:".75",strong:"1"}[$("discoMode").value])});
+$("mediaInput").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;if(currentObjectUrl)URL.revokeObjectURL(currentObjectUrl);currentObjectUrl=URL.createObjectURL(file);stopCamera(false);$("preview").srcObject=null;$("preview").muted=true;$("preview").controls=file.type.startsWith("video/");$("preview").src=currentObjectUrl;$("preview").style.objectFit="contain";$("placeholder").style.display="none";$("preview").play().catch(()=>{});toast("Media berhasil dimuat: "+file.name)});
+$("audioInput").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file);$("audioPlayer").src=url;$("fileName").textContent=file.name;$("audioPlayer").play().catch(()=>toast("Tekan tombol play pada pemutar musik."))});
+function setTime(){seconds++;$("recordingTime").textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")}
+$("recordButton").addEventListener("click",()=>{
+ if(!stream){toast("Aktifkan kamera terlebih dahulu.");return}
+ if(recorder&&recorder.state==="recording"){recorder.stop();return}
+ const mime=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+ try{chunks=[];recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(chunks,{type:recorder.mimeType||"video/webm"});if(recordedUrl)URL.revokeObjectURL(recordedUrl);recordedUrl=URL.createObjectURL(blob);$("downloadMedia").disabled=false;$("recordButton").textContent="🔴 Mulai rekam";$("cameraDot").className="dot live";clearInterval(timer);$("recordingTime").textContent="Rekaman siap disimpan";toast("Rekaman selesai. Tekan Simpan hasil rekaman.")};recorder.start();seconds=0;$("recordingTime").textContent="00:00";timer=setInterval(setTime,1000);$("recordButton").textContent="⏹ Berhenti rekam";$("cameraDot").className="dot rec";toast("Perekaman dimulai.")}
+ catch(err){toast("Perekaman tidak didukung browser ini: "+err.message)}
+});
+$("downloadMedia").addEventListener("click",()=>{if(!recordedUrl)return;const a=document.createElement("a");a.href=recordedUrl;a.download="kau-goreskan-luka-hati.webm";document.body.appendChild(a);a.click();a.remove()});
+window.addEventListener("beforeunload",()=>{if(stream)stream.getTracks().forEach(t=>t.stop());if(recordedUrl)URL.revokeObjectURL(recordedUrl);if(currentObjectUrl)URL.revokeObjectURL(currentObjectUrl)});
+</script>
+</body>
+</html>

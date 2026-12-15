@@ -146,7 +146,7 @@ $("startCamera").addEventListener("click",startCamera);
 $("stopCamera").addEventListener("click",()=>stopCamera());
 $("switchCamera").addEventListener("click",()=>{facing=facing==="user"?"environment":"user";$("cameraMode").value=facing;startCamera()});
 $("cameraMode").addEventListener("change",e=>{facing=e.target.value;if(stream)startCamera()});
-$("discoButton").addEventListener("click",()=>{const on=$("disco").classList.toggle("on");$("discoButton").textContent=on?"✨ Matikan disko":"💿 Nyalakan disko";$("disco").style.opacity=on?({soft:".35",normal:".75",strong:"1"}[$("discoMode").value]):"0"});
+$("discoButton").addEventListener("click",()=>{const on=$("disco").classList.toggle("on");window.manualDisco=on;$("discoButton").textContent=on?"✨ Matikan disko":"💿 Nyalakan disko";$("disco").style.opacity=on?({soft:".35",normal:".75",strong:"1"}[$("discoMode").value]):"0"});
 $("discoMode").addEventListener("change",()=>{if($("disco").classList.contains("on"))$("disco").style.opacity=({soft:".35",normal:".75",strong:"1"}[$("discoMode").value])});
 $("mediaInput").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;if(currentObjectUrl)URL.revokeObjectURL(currentObjectUrl);currentObjectUrl=URL.createObjectURL(file);stopCamera(false);$("preview").srcObject=null;$("preview").muted=true;$("preview").controls=file.type.startsWith("video/");$("preview").src=currentObjectUrl;$("preview").style.objectFit="contain";$("placeholder").style.display="none";$("preview").play().catch(()=>{});toast("Media berhasil dimuat: "+file.name)});
 $("audioInput").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file);$("audioPlayer").src=url;$("fileName").textContent=file.name;$("audioPlayer").play().catch(()=>toast("Tekan tombol play pada pemutar musik."))});
@@ -175,7 +175,7 @@ function isFingerHeart(lm){const palm=Math.max(dist(lm[5],lm[17]),0.001);return 
 function activateGesture(type){
  if(type===gestureNow){gestureHold++;return;}
  gestureNow=type;gestureHold=0;
- if(!type){gestureFx.className='';gestureWord.textContent='';return;}
+ if(!type){gestureFx.className='';gestureWord.textContent='';if(!window.manualDisco){discoLayer.classList.remove('on');discoLayer.style.opacity='0';discoButton.textContent='💿 Nyalakan disko';}return;}
  gestureFx.className='show '+type;
  gestureWord.textContent=type==='love'?'LOVE 💗':'METAL 🤘';
  discoLayer.classList.add('on');

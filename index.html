@@ -27,6 +27,16 @@ h1{font-size:clamp(34px,7vw,68px);line-height:1.02;margin:10px 0;background:line
 #placeholder .emoji{font-size:48px;display:block;margin-bottom:10px}
 #disco{position:absolute;inset:-40%;z-index:3;pointer-events:none;opacity:0;mix-blend-mode:screen;background:conic-gradient(from 0deg at 50% 50%,transparent 0 8%,#ff36c933 10%,transparent 18% 28%,#26eaff44 31%,transparent 40% 55%,#9c50ff44 60%,transparent 70%);animation:spin 5s linear infinite}
 #disco.on{opacity:.9}
+#gestureFx{position:absolute;inset:0;z-index:5;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .2s}
+#gestureFx.show{opacity:1}
+#gestureFx .gesture-word{font-size:clamp(30px,7vw,64px);font-weight:1000;letter-spacing:3px;text-shadow:0 0 12px currentColor,0 0 34px currentColor;animation:gesturePop .65s ease-in-out infinite alternate}
+#gestureFx.love{color:#ff72ce;background:radial-gradient(circle, #ff4bb733,transparent 65%)}
+#gestureFx.metal{color:#fff16b;background:radial-gradient(circle, #fff16b33,transparent 65%)}
+#gestureFx.love:after{content:"💗  💖  💘  💞";position:absolute;bottom:12%;font-size:clamp(22px,5vw,42px);letter-spacing:8px;animation:floatLove 1.4s ease-in-out infinite alternate}
+#gestureFx.metal:after{content:"⚡ 🤘 ⚡";position:absolute;bottom:12%;font-size:clamp(28px,6vw,48px);letter-spacing:8px;animation:metalFlash .22s steps(2) infinite}
+@keyframes gesturePop{from{transform:scale(.92) rotate(-2deg)}to{transform:scale(1.08) rotate(2deg)}}
+@keyframes floatLove{from{transform:translateY(8px)}to{transform:translateY(-15px)}}
+@keyframes metalFlash{from{filter:brightness(.8)}to{filter:brightness(1.8) drop-shadow(0 0 14px #fff)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .scan{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:.25;background:repeating-linear-gradient(0deg,transparent 0 5px,#fff 6px,transparent 7px)}
 .stage:after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 55px #0008}
@@ -67,7 +77,7 @@ footer{text-align:center;color:#8e7e9f;font-size:11px;margin-top:22px}
   <div class="stage">
    <video id="preview" autoplay muted playsinline></video>
    <div id="placeholder"><span class="emoji">📸</span><strong>Mulai dari kamera atau galeri</strong><br><small>Hasil media akan tampil di sini</small></div>
-   <div id="disco"></div><div class="scan"></div>
+   <div id="disco"></div><div id="gestureFx" aria-live="polite"><span class="gesture-word"></span></div><div class="scan"></div>
   </div>
   <div class="status"><span><i class="dot" id="cameraDot"></i><span id="cameraStatus">Kamera belum aktif</span></span><span id="recordingTime">00:00</span></div>
   <div class="controls">
@@ -80,7 +90,7 @@ footer{text-align:center;color:#8e7e9f;font-size:11px;margin-top:22px}
    <button id="stopCamera" disabled>⏹ Matikan kamera</button>
    <button id="downloadMedia" disabled>⬇️ Simpan hasil rekaman</button>
   </div>
-  <p class="hint">Tips: gunakan kamera di tempat terang. Efek disko tampil sebagai lapisan visual pada pratinjau; rekaman menyimpan video kamera dan audio mikrofon jika diizinkan browser.</p>
+  <p class="hint">Tips: aktifkan kamera dan tunjukkan gestur tangan. Bentuk finger-heart memicu efek LOVE 💗, sedangkan tanda metal 🤘 memicu kilatan petir dan disko otomatis. Fitur deteksi gestur memerlukan koneksi internet saat pertama kali memuat model AI.</p>
  </section>
  <aside class="panel side">
   <h2>🎛️ Studio mini</h2>
@@ -96,6 +106,10 @@ footer{text-align:center;color:#8e7e9f;font-size:11px;margin-top:22px}
    <input id="audioInput" type="file" accept="audio/*">
    <div id="fileName">Belum ada musik dipilih</div>
    <audio id="audioPlayer" controls loop></audio>
+  </div>
+  <div class="group">
+   <strong style="font-size:12px">🖐️ Deteksi gestur tangan</strong>
+   <p class="hint">LOVE 💗: dekatkan ujung ibu jari dan telunjuk (finger-heart). METAL 🤘: angkat telunjuk dan kelingking, tekuk jari tengah serta jari manis. Efek akan aktif otomatis.</p>
   </div>
   <div class="group">
    <strong style="font-size:12px">🌈 Intensitas lampu</strong>
@@ -146,6 +160,60 @@ $("recordButton").addEventListener("click",()=>{
 });
 $("downloadMedia").addEventListener("click",()=>{if(!recordedUrl)return;const a=document.createElement("a");a.href=recordedUrl;a.download="kau-goreskan-luka-hati.webm";document.body.appendChild(a);a.click();a.remove()});
 window.addEventListener("beforeunload",()=>{if(stream)stream.getTracks().forEach(t=>t.stop());if(recordedUrl)URL.revokeObjectURL(recordedUrl);if(currentObjectUrl)URL.revokeObjectURL(currentObjectUrl)});
+</script>
+<script type="module">
+// Deteksi gestur tangan memakai MediaPipe Tasks Vision (model dimuat dari CDN).
+const gestureFx=document.getElementById('gestureFx');
+const gestureWord=gestureFx.querySelector('.gesture-word');
+const discoLayer=document.getElementById('disco');
+const discoButton=document.getElementById('discoButton');
+let handLandmarker=null,lastVideoTime=-1,gestureNow='',gestureHold=0,gestureLoop=false;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function fingerUp(lm,tip,pip){return lm[tip].y < lm[pip].y-0.015;}
+function isMetal(lm){return fingerUp(lm,8,6)&&fingerUp(lm,20,18)&&!fingerUp(lm,12,10)&&!fingerUp(lm,16,14);}
+function isFingerHeart(lm){const palm=Math.max(dist(lm[5],lm[17]),0.001);return dist(lm[4],lm[8])/palm < 0.34;}
+function activateGesture(type){
+ if(type===gestureNow){gestureHold++;return;}
+ gestureNow=type;gestureHold=0;
+ if(!type){gestureFx.className='';gestureWord.textContent='';return;}
+ gestureFx.className='show '+type;
+ gestureWord.textContent=type==='love'?'LOVE 💗':'METAL 🤘';
+ discoLayer.classList.add('on');
+ discoLayer.style.opacity=type==='metal'?'1':({soft:'.45',normal:'.8',strong:'1'}[document.getElementById('discoMode').value]);
+ discoButton.textContent='✨ Disko otomatis aktif';
+}
+async function initHandTracking(){
+ try{
+  const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+  const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  handLandmarker=await vision.HandLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
+  detectLoop();
+ }catch(err){console.warn('Deteksi gestur tidak tersedia:',err);}
+}
+function detectLoop(){
+ if(gestureLoop)return;gestureLoop=true;
+ const step=()=>{
+  const video=document.getElementById('preview');
+  if(video&&video.srcObject&&video.readyState>=2&&handLandmarker&&video.currentTime!==lastVideoTime){
+   lastVideoTime=video.currentTime;
+   const result=handLandmarker.detectForVideo(video,performance.now());
+   const hands=result.landmarks||[];
+   let found='';
+   if(hands.some(isMetal))found='metal';
+   else if(hands.some(isFingerHeart))found='love';
+   else if(hands.length===2){
+    const a=hands[0],b=hands[1];
+    const scale=Math.max(dist(a[5],a[17]),dist(b[5],b[17]),0.001);
+    if(dist(a[8],b[8])<scale*.75&&dist(a[4],b[4])<scale*.9)found='love';
+   }
+   if(found){activateGesture(found);gestureHold=0;}
+   else if(gestureNow){gestureHold++;if(gestureHold>9)activateGesture('');}
+  }
+  requestAnimationFrame(step);
+ };
+ requestAnimationFrame(step);
+}
+initHandTracking();
 </script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+
 """Utilitas tangan: kerangka MediaPipe & deteksi jari yang tegak.
 Landmark `p` = list 21 titik (x, y) dalam piksel."""
 import math

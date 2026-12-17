@@ -1,4 +1,5 @@
-"""Retrolens - tren "luka hati": gestur tangan -> hati retak, goresan darah, suasana sedih.
+
+"""Retrolens - gestur tangan -> efek layar. Mode 1 = LUKA HATI (luka.py), mode 2 = EFEK (efek.py milikmu).
 
 Jalankan:  python main.py            (kamera 0)
 Tombol:    1 = mode LUKA   2 = mode EFEK (kalau efek.py ada)   SPASI = paksa hati retak
@@ -85,8 +86,8 @@ def main():
         modes["2"] = efek.Efek(lambda: suara["on"], print)
     except Exception as e:
         print("Mode EFEK tidak aktif (efek.py tidak ada / gagal diimpor):", e)
-    mode = "1"
-    modes[mode].enter()
+    mode = "2" if "2" in modes else "1"  # efek.py ada -> mulai dari mode EFEK
+    modes[mode].enter(time.time())
 
     cap = cv2.VideoCapture(a.kamera)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, a.lebar)
@@ -128,7 +129,7 @@ def main():
         if chr(k) in modes and chr(k) != mode:
             modes[mode].leave()
             mode = chr(k)
-            modes[mode].enter()
+            modes[mode].enter(now)
         elif k == ord(" ") and mode == "1":
             m.paksa_retak(now, w, h)
         elif k == ord("m"):

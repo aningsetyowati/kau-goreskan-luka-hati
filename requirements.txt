@@ -1,0 +1,5 @@
+opencv-python>=4.8
+numpy>=1.24
+mediapipe>=0.10.14
+sounddevice>=0.4.6
+pillow>=10.0   # opsional: huruf tebal untuk judul efek.py (tanpa ini dipakai huruf OpenCV)
